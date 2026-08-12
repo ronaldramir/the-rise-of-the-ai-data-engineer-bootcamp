@@ -1,0 +1,12 @@
+# Dependencies for the deployed MCP server (Databricks App). Referenced by
+# ./app.yaml -> resources.requirements.source.path. This is the only file
+# named requirements.txt in the repo, so it is unambiguously the one used
+# at deploy time. The optional local_agent/fallback_agent.py script has its
+# own separate local_agent/requirements-fallback.txt, not used by this app.
+databricks-sdk>=0.30.0
+psycopg2-binary>=2.9.9
+sqlalchemy>=2.0.30
+fastmcp>=3.2.0
+python-dotenv>=1.0.1
+requests>=2.31.0
+sentence-transformers>=2.2.0

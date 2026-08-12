@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Vector Retrieval Service</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card-bg: #ffffff;
+      --border: #e4e7ee;
+      --text: #1f2430;
+      --muted: #6b7280;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --success: #10b981;
+      --success-hover: #059669;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      max-width: 1200px;
+      margin: 48px auto;
+      padding: 0 20px;
+      color: var(--text);
+      background: var(--bg);
+    }
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+    .hint { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.5; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-top: 24px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    label { display: block; margin-top: 16px; font-weight: 600; font-size: 13px; }
+    label:first-child { margin-top: 0; }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 100px; }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    button {
+      margin-top: 18px;
+      padding: 10px 18px;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    #result {
+      margin-top: 16px;
+      white-space: pre-wrap;
+      background: #f6f6f6;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    #result:empty { display: none; }
+    
+    /* Layout de búsqueda mejorado */
+    .search-results-container {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    
+    .summary-section {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+    }
+    
+    .results-section {
+      min-height: 200px;
+    }
+    
+    .ai-summary-card {
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 6px rgba(79, 70, 229, 0.1);
+    }
+    
+    .ai-summary-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid rgba(79, 70, 229, 0.2);
+    }
+    
+    .ai-summary-icon {
+      font-size: 28px;
+      margin-right: 10px;
+    }
+    
+    .ai-summary-title {
+      color: var(--accent);
+      font-size: 16px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .ai-summary-content {
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    
+    .results-header {
+      background: #f0f9ff;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    
+    .results-header strong {
+      color: var(--accent);
+      font-size: 15px;
+    }
+    
+    .no-results {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    
+    #search-result:empty { display: none; }
+    
+    /* Loading state */
+    .loading-state {
+      text-align: center;
+      padding: 60px 20px;
+    }
+    
+    .loading-spinner {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .loading-text {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    
+    /* Responsive para pantallas pequeñas */
+    @media (max-width: 768px) {
+      .search-results-container {
+        grid-template-columns: 1fr;
+      }
+      .summary-section {
+        position: relative;
+        top: 0;
+      }
+    }
+    .stats { display: flex; gap: 24px; margin-top: 16px; }
+    .stat-box {
+      flex: 1;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+      color: white;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .stat-value { font-size: 32px; font-weight: 700; margin-bottom: 4px; }
+    .stat-label { font-size: 12px; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em; }
+    .example-cities {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f0f9ff;
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .example-cities strong { color: var(--accent); }
+    .search-result-item {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+      transition: all 0.2s ease;
+    }
+    .search-result-item:hover {
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+      transform: translateY(-2px);
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-alert { background: #fef2f2; color: #dc2626; }
+    .badge-forecast { background: #eff6ff; color: #2563eb; }
+    .result-similarity {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .result-location {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .result-date {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .result-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌤️ Weather Vector Retrieval Service</h1>
+  <p class="hint">Fetch weather alerts and forecasts from the NWS API, store them in Lakebase, and perform semantic vector search.</p>
+  <div class="card">
+    <h2>Database Stats</h2>
+    <div class="stats">
+      <div class="stat-box"><div class="stat-value" id="doc-count">0</div><div class="stat-label">Documents</div></div>
+      <div class="stat-box"><div class="stat-value" id="embed-count">0</div><div class="stat-label">Embeddings</div></div>
+    </div>
+    <button onclick="loadStats()" style="margin-top: 16px; background: var(--muted);">Refresh Stats</button>
+  </div>
+  <div class="card">
+    <h2>Sync Weather Data</h2>
+    <p class="hint">Enter a US city and state to fetch weather alerts and forecasts. Coordinates are optional.</p>
+    
+    <div class="example-cities">
+      <strong>💡 Examples:</strong> Seattle, WA • Portland, OR • Miami, FL • Chicago, IL • Denver, CO
+    </div>
+    
+    <form id="sync-form">
+      <div class="grid-2">
+        <div>
+          <label for="city">City *</label>
+          <input type="text" id="city" placeholder="Seattle" required>
+        </div>
+        <div>
+          <label for="state">State (2-letter code) *</label>
+          <input type="text" id="state" placeholder="WA" maxlength="2" required>
+        </div>
+      </div>
+      
+      <details style="margin-top: 16px;">
+        <summary style="cursor: pointer; color: var(--muted); font-size: 13px;">Advanced: Provide exact coordinates (optional)</summary>
+        <div class="grid-2" style="margin-top: 12px;">
+          <div>
+            <label for="lat">Latitude</label>
+            <input type="number" id="lat" step="0.0001" placeholder="47.6062">
+          </div>
+          <div>
+            <label for="lon">Longitude</label>
+            <input type="number" id="lon" step="0.0001" placeholder="-122.3321">
+          </div>
+        </div>
+      </details>
+
+      <button type="submit" class="btn-success">🌤 Sync Weather Data</button>
+    </form>
+
+    <div id="result"></div>
+  </div>
+  <div class="card">
+    <h2>Semantic Weather Search</h2>
+    <p class="hint">Search through weather documents using natural language.</p>
+    
+    <form id="search-form">
+      <label for="query">Search Query</label>
+      <textarea id="query" placeholder="severe thunderstorms with heavy rain" required></textarea>
+
+      <label for="location-filter">Filter by Location (optional)</label>
+      <input type="text" id="location-filter" placeholder="e.g. Seattle, WA or New York, NY">
+      <p class="hint" style="margin-top: 4px; font-size: 12px;">Leave empty to search all locations</p>
+
+      <label for="limit">Number of Results</label>
+      <input type="number" id="limit" value="5" min="1" max="20">
+
+      <label style="display: flex; align-items: center; margin-top: 16px; cursor: pointer;">
+        <input type="checkbox" id="summarize" style="width: auto; margin-right: 8px;">
+        <span>Generate LLM summary (uses Foundation Model endpoint)</span>
+      </label>
+
+      <button type="submit">🔍 Search</button>
+    </form>
+
+    <div id="search-result"></div>
+  </div>
+  <script>
+    async function loadStats() {
+      try {
+        const resp = await fetch('/stats');
+        const data = await resp.json();
+        document.getElementById('doc-count').textContent = data.documents || 0;
+        document.getElementById('embed-count').textContent = data.embeddings || 0;
+      } catch (err) { console.error('Failed to load stats:', err); }
+    }
+    document.getElementById('sync-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('result');
+      const btn = e.target.querySelector('button');
+      btn.disabled = true;
+      
+      const city = document.getElementById('city').value.trim();
+      const state = document.getElementById('state').value.trim().toUpperCase();
+      
+      if (!city || !state) {
+        resultEl.textContent = 'Please enter both city and state';
+        btn.disabled = false;
+        return;
+      }
+      
+      resultEl.textContent = `Syncing weather data for ${city}, ${state}...`;
+
+      const formData = { locations: [{ city: city, state: state }] };
+      
+      const lat = document.getElementById('lat').value;
+      const lon = document.getElementById('lon').value;
+      if (lat && lon) {
+        formData.locations[0].lat = parseFloat(lat);
+        formData.locations[0].lon = parseFloat(lon);
+      }
+
+      try {
+        const resp = await fetch('/weather/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+        const data = await resp.json();
+        
+        if (!resp.ok) {
+          resultEl.textContent = 'Error: ' + (data.error || resp.statusText);
+          btn.disabled = false;
+          return;
+        }
+        
+        // Simplificar el mensaje - solo mostrar conteo
+        const embedMsg = data.embeddings_generated ? ` (${data.embeddings_generated} embeddings)` : '';
+        resultEl.innerHTML = `
+          <div style="padding: 14px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; color: #166534;">
+            <strong>✅ Success!</strong> Synced ${data.synced} document${data.synced !== 1 ? 's' : ''} for ${city}, ${state}${embedMsg}
+          </div>
+        `;
+        loadStats();
+        btn.disabled = false;
+        
+        // Clear form
+        document.getElementById('city').value = '';
+        document.getElementById('state').value = '';
+        document.getElementById('lat').value = '';
+        document.getElementById('lon').value = '';
+      } catch (err) {
+        resultEl.textContent = 'Request failed: ' + err;
+        btn.disabled = false;
+      }
+    });
+    document.getElementById('search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('search-result');
+      const btn = e.target.querySelector('button');
+      btn.disabled = true;
+      resultEl.innerHTML = '<div class="loading-state"><div class="loading-spinner"></div><div class="loading-text">Searching weather data...</div></div>';
+
+      const formData = {
+        query: document.getElementById('query').value,
+        limit: parseInt(document.getElementById('limit').value),
+        summarize: document.getElementById('summarize').checked
+      };
+      
+      // Add location filter if provided
+      const locationFilter = document.getElementById('location-filter').value.trim();
+      if (locationFilter) {
+        formData.location = locationFilter;
+      }
+
+      try {
+        const resp = await fetch('/weather/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
+        const data = await resp.json();
+        
+        if (!resp.ok) {
+          resultEl.textContent = 'Error: ' + (data.error || resp.statusText);
+          btn.disabled = false;
+          return;
+        }
+        
+        if (!data.results || data.results.length === 0) {
+          resultEl.innerHTML = '<div class="no-results">No results found. Try syncing some weather data first!</div>';
+        } else {
+          const resultsHtml = data.results.map((r, i) => {
+            const badgeClass = r.source_type === 'alert' ? 'badge-alert' : 'badge-forecast';
+            const badgeText = r.source_type === 'alert' ? '🚨 Alert' : '🌤️ Forecast';
+            const dateStr = new Date(r.issued_at).toLocaleString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            });
+            
+            return `
+              <div class="search-result-item">
+                <div class="result-header">
+                  <span class="result-badge ${badgeClass}">${badgeText}</span>
+                  <span class="result-similarity">Similarity: ${(r.similarity * 100).toFixed(1)}%</span>
+                </div>
+                <div class="result-location">${r.location}</div>
+                <div class="result-date">${dateStr}</div>
+                ${r.headline ? `<div style="font-weight: 600; margin-bottom: 8px; color: var(--text);">${r.headline}</div>` : ''}
+                <div class="result-text">${r.chunk_text}</div>
+              </div>
+            `;
+          }).join('');
+          
+          const locationMsg = locationFilter ? ` in <strong>${locationFilter}</strong>` : '';
+          
+          // Estructura mejorada con dos columnas (o una si no hay resumen)
+          const summarySection = data.summary ? `
+            <div class="summary-section">
+              <div class="ai-summary-card">
+                <div class="ai-summary-header">
+                  <span class="ai-summary-icon">🤖</span>
+                  <span class="ai-summary-title">AI Summary</span>
+                </div>
+                <div class="ai-summary-content">${data.summary}</div>
+              </div>
+            </div>
+          ` : '';
+          
+          const containerClass = data.summary ? 'search-results-container' : '';
+          
+          resultEl.innerHTML = `
+            <div class="${containerClass}">
+              ${summarySection}
+              <div class="results-section">
+                <div class="results-header">
+                  <strong>Found ${data.results.length} result${data.results.length !== 1 ? 's' : ''}</strong> for "${formData.query}"${locationMsg}
+                </div>
+                ${resultsHtml}
+              </div>
+            </div>
+          `;
+        }
+        
+        btn.disabled = false;
+      } catch (err) {
+        resultEl.textContent = 'Request failed: ' + err;
+        btn.disabled = false;
+      }
+    });
+    loadStats();
+  </script>
+</body>
+</html>

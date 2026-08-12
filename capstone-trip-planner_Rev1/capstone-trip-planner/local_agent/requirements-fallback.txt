@@ -1,0 +1,5 @@
+# Dependencies for the optional local_agent/fallback_agent.py script only.
+# Deliberately named differently from mcp_server/requirements.txt and
+# dashboard/requirements.txt so it can't be mistaken for either app's
+# deploy-time requirements file.
+anthropic>=0.40.0

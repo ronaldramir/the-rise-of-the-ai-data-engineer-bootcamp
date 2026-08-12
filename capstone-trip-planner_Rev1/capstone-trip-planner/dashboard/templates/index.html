@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trip Planner Dashboard - Agent Bricks + Trip MCP</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --border: #e4e7eb;
+      --text: #1a1d23;
+      --text-muted: #6b7280;
+      --text-faint: #9aa1ab;
+      --accent: #3559e0;
+      --accent-soft: #eaefff;
+      --success: #157a3d;
+      --success-soft: #e4f6ea;
+      --danger: #c0311a;
+      --danger-soft: #fce9e6;
+      --warning: #a1590a;
+      --warning-soft: #fdf0dd;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14161a;
+        --surface: #1c1f26;
+        --border: #2c303a;
+        --text: #eceef1;
+        --text-muted: #9aa1ab;
+        --text-faint: #6b7280;
+        --accent: #7c95ff;
+        --accent-soft: #232a48;
+        --success: #4fd884;
+        --success-soft: #16301f;
+        --danger: #ff8a75;
+        --danger-soft: #3a1e19;
+        --warning: #f0b15c;
+        --warning-soft: #3a2c14;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+      line-height: 1.45;
+    }
+    header.page-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+    h1 { font-size: 1.5rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .subtitle { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 24px; }
+    h2 {
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin: 0 0 12px;
+    }
+    section.block { margin-top: 32px; }
+
+    .lookup {
+      display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 8px; box-shadow: var(--shadow);
+    }
+    .lookup input {
+      flex: 1; padding: 9px 12px; border: 1px solid transparent; border-radius: 8px;
+      font-size: 0.92rem; background: transparent; color: var(--text); outline: none;
+    }
+    .lookup input:focus { background: var(--accent-soft); }
+    button {
+      padding: 9px 16px; cursor: pointer; border: none; border-radius: 8px;
+      font-size: 0.88rem; font-weight: 600; background: var(--accent); color: #fff;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    button.ghost {
+      background: transparent; color: var(--text-muted); border: 1px solid var(--border); font-weight: 500;
+    }
+    button.ghost:hover { background: var(--accent-soft); color: var(--accent); opacity: 1; }
+
+    .trip-picker {
+      display: flex; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap;
+    }
+    select#trip-select {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 0.88rem; min-width: 280px;
+    }
+
+    .trip-header {
+      display: none; margin-top: 20px; padding: 18px 20px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .trip-header .dest { font-size: 1.15rem; font-weight: 700; }
+    .trip-header .dates { color: var(--text-muted); font-size: 0.88rem; margin-top: 2px; }
+    .trip-header .notes { margin-top: 10px; font-size: 0.88rem; color: var(--text-muted); font-style: italic; }
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem;
+      font-weight: 600; text-transform: capitalize; margin-left: 8px; vertical-align: middle;
+    }
+    .pill-active, .pill-scheduled { background: var(--accent-soft); color: var(--accent); }
+    .pill-completed { background: var(--success-soft); color: var(--success); }
+    .pill-cancelled { background: var(--danger-soft); color: var(--danger); }
+    .pill-rescheduled { background: var(--warning-soft); color: var(--warning); }
+
+    .cards { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+    .card {
+      flex: 0 0 150px; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; background: var(--surface); box-shadow: var(--shadow);
+    }
+    .card .icon { font-size: 1.5rem; line-height: 1; }
+    .card .date { font-weight: 600; font-size: 0.8rem; margin-top: 6px; color: var(--text-muted); }
+    .card .temp { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .card .cond { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    .card .meta { font-size: 0.76rem; color: var(--text-faint); margin-top: 6px; }
+    .badge {
+      display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+    }
+    .badge-conflict { background: var(--danger-soft); color: var(--danger); }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; padding: 10px 14px; font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint);
+      background: var(--bg); border-bottom: 1px solid var(--border);
+    }
+    td { text-align: left; padding: 12px 14px; font-size: 0.88rem; border-bottom: 1px solid var(--border); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--accent-soft); }
+    td.title { font-weight: 600; }
+    .status-scheduled { color: var(--text-muted); }
+    .status-rescheduled { color: var(--warning); font-weight: 600; }
+    .status-cancelled { color: var(--text-faint); text-decoration: line-through; }
+    .status-completed { color: var(--success); font-weight: 600; }
+    .reasoning { color: var(--text-muted); font-size: 0.82rem; font-style: italic; }
+    .empty { color: var(--text-faint); font-style: italic; padding: 20px 14px; text-align: center; }
+    tr.packed td:not(:first-child) { color: var(--text-faint); text-decoration: line-through; }
+    input[type=checkbox] { width: 17px; height: 17px; cursor: pointer; accent-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="page-head">
+    <h1>🧳 Trip Planner Dashboard</h1>
+  </header>
+  <p class="subtitle">Trips planned by an Agent Bricks agent via the trip-planner MCP server show up here - read-only, except the packing checkboxes.</p>
+
+  <div class="lookup">
+    <input id="email-input" type="email" placeholder="you@example.com" value="{{ default_user_email }}">
+    <button id="lookup-btn">Find my trips</button>
+  </div>
+
+  <div class="trip-picker">
+    <select id="trip-select" style="display:none;"></select>
+    <button id="refresh" class="ghost" style="display:none;">Refresh</button>
+  </div>
+
+  <div class="trip-header" id="trip-header"></div>
+
+  <div id="trip-content" style="display:none;">
+    <section class="block">
+      <h2>Weather</h2>
+      <div class="cards" id="weather-cards"></div>
+    </section>
+
+    <section class="block">
+      <h2>Itinerary</h2>
+      <div class="panel">
+        <table>
+          <thead><tr><th>Day</th><th>Activity</th><th>Status</th></tr></thead>
+          <tbody id="itinerary-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Packing list</h2>
+      <div class="panel">
+        <table>
+          <thead><tr><th style="width:40px;">Packed</th><th>Item</th><th>Category</th><th>Qty</th><th>Why</th></tr></thead>
+          <tbody id="packing-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let trips = [];
+    let currentTripId = null;
+
+    function weatherIcon(conditions) {
+      const c = (conditions || '').toLowerCase();
+      if (c.includes('snow')) return '❄️';
+      if (c.includes('thunder')) return '⛈️';
+      if (c.includes('drizzle')) return '🌦️';
+      if (c.includes('rain')) return '🌧️';
+      if (c.includes('overcast')) return '☁️';
+      if (c.includes('cloud')) return '⛅';
+      if (c.includes('clear') || c.includes('sun')) return '☀️';
+      return '🌡️';
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso + (iso.length <= 10 ? 'T00:00:00Z' : ''));
+      return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    }
+
+    async function findTrips() {
+      const email = document.getElementById('email-input').value.trim();
+      if (!email) return;
+      trips = await fetch(`/api/trips?email=${encodeURIComponent(email)}`).then(r => r.json());
+
+      const select = document.getElementById('trip-select');
+      const refreshBtn = document.getElementById('refresh');
+      select.innerHTML = '';
+      if (!trips.length) {
+        select.style.display = 'none';
+        refreshBtn.style.display = 'none';
+        document.getElementById('trip-content').style.display = 'none';
+        document.getElementById('trip-header').style.display = 'none';
+        alert('No trips found for that email.');
+        return;
+      }
+      for (const t of trips) {
+        const opt = document.createElement('option');
+        opt.value = t.trip_id;
+        opt.textContent = `${t.title || t.destination_name} (${t.start_date} - ${t.end_date})`;
+        select.appendChild(opt);
+      }
+      select.style.display = 'inline-block';
+      refreshBtn.style.display = 'inline-block';
+      currentTripId = trips[0].trip_id;
+      await loadTrip();
+    }
+
+    async function loadTrip() {
+      if (!currentTripId) return;
+      const detail = await fetch(`/api/trip/${currentTripId}`).then(r => r.json());
+      document.getElementById('trip-content').style.display = 'block';
+
+      const header = document.getElementById('trip-header');
+      header.style.display = 'block';
+      header.innerHTML = `
+        <div class="dest">${detail.trip.title || detail.destination.name}
+          <span class="pill pill-${detail.trip.status}">${detail.trip.status}</span>
+        </div>
+        <div class="dates">${fmtDate(detail.trip.start_date)} &ndash; ${fmtDate(detail.trip.end_date)} &middot; ${detail.destination.name}${detail.destination.country ? ', ' + detail.destination.country : ''}</div>
+        ${detail.trip.notes ? `<div class="notes">"${detail.trip.notes}"</div>` : ''}
+      `;
+
+      const conflictDates = new Set(
+        detail.weather
+          .filter(w => (w.precipitation_probability_percent ?? 0) >= 40 || (w.us_aqi ?? 0) > 100)
+          .map(w => w.snapshot_date)
+      );
+
+      const cards = document.getElementById('weather-cards');
+      cards.innerHTML = '';
+      for (const w of detail.weather) {
+        const isConflict = conflictDates.has(w.snapshot_date);
+        cards.innerHTML += `<div class="card">
+          <div class="icon">${weatherIcon(w.conditions)}</div>
+          <div class="date">${fmtDate(w.snapshot_date)}</div>
+          <div class="temp">${w.temp_high_f ?? '-'}&deg; / ${w.temp_low_f ?? '-'}&deg;F</div>
+          <div class="cond">${w.conditions ?? ''}</div>
+          <div class="meta">Rain ${w.precipitation_probability_percent ?? '-'}% &middot; AQI ${w.us_aqi ?? '-'}</div>
+          <span class="badge ${isConflict ? 'badge-conflict' : 'badge-ok'}">${isConflict ? 'conflict' : 'ok'}</span>
+        </div>`;
+      }
+      if (!detail.weather.length) {
+        cards.innerHTML = '<p class="empty">No weather data yet - ask the agent to check the forecast for this trip.</p>';
+      }
+
+      const itineraryBody = document.getElementById('itinerary-body');
+      itineraryBody.innerHTML = '';
+      if (!detail.itinerary.length) {
+        itineraryBody.innerHTML = '<tr><td colspan="3" class="empty">No itinerary items yet.</td></tr>';
+      }
+      for (const item of detail.itinerary) {
+        itineraryBody.innerHTML += `<tr>
+          <td>${fmtDate(item.day_date)}</td><td class="title">${item.title}</td>
+          <td><span class="status-${item.status}">${item.status}</span></td>
+        </tr>`;
+      }
+
+      const packingBody = document.getElementById('packing-body');
+      packingBody.innerHTML = '';
+      if (!detail.packing_list.length) {
+        packingBody.innerHTML = '<tr><td colspan="5" class="empty">No packing list yet.</td></tr>';
+      }
+      for (const item of detail.packing_list) {
+        packingBody.innerHTML += `<tr class="${item.is_packed ? 'packed' : ''}">
+          <td><input type="checkbox" data-item-id="${item.item_id}" ${item.is_packed ? 'checked' : ''}></td>
+          <td>${item.item_name}</td><td>${item.category ?? ''}</td><td>${item.quantity}</td>
+          <td class="reasoning">${item.reasoning ?? ''}</td>
+        </tr>`;
+      }
+      for (const cb of packingBody.querySelectorAll('input[type=checkbox]')) {
+        cb.addEventListener('change', async (e) => {
+          await fetch(`/api/trip/${currentTripId}/packing/${e.target.dataset.itemId}/toggle`, { method: 'POST' });
+          e.target.closest('tr').classList.toggle('packed', e.target.checked);
+        });
+      }
+    }
+
+    document.getElementById('lookup-btn').addEventListener('click', findTrips);
+    document.getElementById('email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') findTrips(); });
+    document.getElementById('trip-select').addEventListener('change', (e) => {
+      currentTripId = parseInt(e.target.value, 10);
+      loadTrip();
+    });
+    document.getElementById('refresh').addEventListener('click', loadTrip);
+    setInterval(() => { if (currentTripId) loadTrip(); }, 10000);
+
+    if (document.getElementById('email-input').value) {
+      findTrips();
+    }
+  </script>
+</body>
+</html>

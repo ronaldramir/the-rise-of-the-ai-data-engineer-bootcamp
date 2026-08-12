@@ -1,0 +1,7 @@
+# Dependencies for the optional local_agent/fallback_agent.py script ONLY.
+# Install with: pip install -r local_agent/requirements-fallback.txt
+# Named "requirements-fallback.txt" (not "requirements.txt") on purpose, so
+# there is exactly one file named requirements.txt in this repo -
+# mcp_server/requirements.txt - which is the one that matters for deployment
+# (see mcp_server/app.yaml).
+anthropic>=0.40.0

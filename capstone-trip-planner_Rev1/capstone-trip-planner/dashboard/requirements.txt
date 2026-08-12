@@ -1,0 +1,9 @@
+# Dependencies for the dashboard Databricks App. Referenced by
+# ./app.yaml -> resources.requirements.source.path. Deliberately duplicated
+# (not shared) with mcp_server/requirements.txt - each Databricks App
+# deploys independently from its own folder, same as the Day 3 reference repo.
+databricks-sdk>=0.30.0
+psycopg2-binary>=2.9.9
+sqlalchemy>=2.0.30
+flask>=3.0.3
+python-dotenv>=1.0.1
